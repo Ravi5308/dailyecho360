@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite dev --port 3000",
     "build": "vite build",
+    "start": "srvx --prod -s ../client dist/server/server.js",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "lint": "eslint .",
@@ -43,6 +44,7 @@
     "react-hook-form": "7.90.0",
     "sanitize-html": "^2.18.1",
     "sonner": "2.0.8",
+    "srvx": "^1.0.11",
     "tailwind-merge": "3.7.0",
     "zod": "4.6.7"
   },
