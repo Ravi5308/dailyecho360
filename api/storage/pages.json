@@ -1,0 +1,56 @@
+[
+    {
+        "title": "About us",
+        "slug": "about",
+        "content": "<p>DailyEcho360 is an independent news publication covering the city and the country it sits in. We were founded on a simple premise: that a reader who understands how a decision was made is harder to mislead.</p><p><strong>How we are funded</strong><br>Roughly two thirds of our revenue comes from readers — subscriptions and the morning briefing. The rest comes from advertising, sold by our own team, clearly labelled, and never negotiated by the people who report the stories.</p><p><strong>Who we are</strong><br>We are eighteen journalists, four editors and a small product team. Our reporting desk is in the old print works on Calder Street.</p><p>We publish what we can stand behind, and we correct what we cannot.<br><strong>Contact</strong><br>Story tips go to the newsroom inbox. We read everything and answer most of it.</p>",
+        "status": "published",
+        "inFooter": true,
+        "id": "p1",
+        "updatedAt": "2026-11-11T12:40:18+00:00"
+    },
+    {
+        "id": "p2",
+        "slug": "editorial-standards",
+        "title": "Editorial standards",
+        "content": "",
+        "status": "published",
+        "updatedAt": "2026-08-03T10:00:00Z",
+        "inFooter": true
+    },
+    {
+        "id": "p3",
+        "slug": "contact",
+        "title": "Contact the newsroom",
+        "content": "",
+        "status": "published",
+        "updatedAt": "2026-10-01T10:00:00Z",
+        "inFooter": true
+    },
+    {
+        "id": "p4",
+        "slug": "corrections",
+        "title": "Corrections & clarifications",
+        "content": "",
+        "status": "published",
+        "updatedAt": "2026-10-28T10:00:00Z",
+        "inFooter": true
+    },
+    {
+        "id": "p5",
+        "slug": "privacy",
+        "title": "Privacy policy",
+        "content": "",
+        "status": "published",
+        "updatedAt": "2026-06-20T10:00:00Z",
+        "inFooter": true
+    },
+    {
+        "id": "p6",
+        "slug": "careers",
+        "title": "Work with us",
+        "content": "",
+        "status": "draft",
+        "updatedAt": "2026-10-30T10:00:00Z",
+        "inFooter": false
+    }
+]

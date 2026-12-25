@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Image Upload</title>
+</head>
+<body>
+    <h2>Test CMS Image Upload</h2>
+
+    <input type="file" id="image" accept="image/*">
+    <button id="upload">Upload Image</button>
+
+    <pre id="result"></pre>
+
+    <script>
+        document.getElementById('upload').onclick = async () => {
+            const file = document.getElementById('image').files[0];
+
+            if (!file) {
+                alert('Please select an image');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', file);
+
+            try {
+                const response = await fetch('/api/upload.php', {
+                    method: 'POST',
+                    credentials: 'include',
+                    body: formData
+                });
+
+                const result = await response.json();
+                document.getElementById('result').textContent =
+                    JSON.stringify(result, null, 2);
+            } catch (error) {
+                document.getElementById('result').textContent =
+                    error.message;
+            }
+        };
+    </script>
+</body>
+</html>

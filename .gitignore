@@ -1,0 +1,29 @@
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.output/
+.netlify/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Database configuration (contains credentials)
+api/config.php
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
