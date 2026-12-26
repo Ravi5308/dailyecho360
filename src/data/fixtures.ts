@@ -558,6 +558,37 @@ export const pages: StaticPage[] = [
     updatedAt: '2026-10-30T10:00:00Z',
     inFooter: false,
   },
+  {
+    id: 'p7',
+    slug: 'terms',
+    title: 'Terms & Conditions',
+
+    content: `
+      <h2>Terms & Conditions</h2>
+      <p>Welcome to DailyEcho360. By accessing or using this website, you agree to these terms and conditions.</p>
+
+      <h3>Use of this website</h3>
+      <p>You may access and read content for personal, non-commercial use. You must not misuse this website or interfere with its operation.</p>
+
+      <h3>Content and intellectual property</h3>
+      <p>Unless otherwise stated, articles, text, images and other materials published on DailyEcho360 are protected by applicable intellectual property laws. You may not reproduce or republish material without permission.</p>
+
+      <h3>Accuracy of information</h3>
+      <p>We aim to publish accurate and reliable information. However, we do not guarantee that all content is complete or free from errors.</p>
+
+      <h3>External links</h3>
+      <p>This website may contain links to third-party websites. DailyEcho360 is not responsible for their content or privacy practices.</p>
+
+      <h3>Changes to these terms</h3>
+      <p>We may update these terms from time to time. Updated terms will be published on this page.</p>
+
+      <h3>Contact</h3>
+      <p>For questions about these terms, please contact us through our Contact Us page.</p>
+    `,
+    status: 'published',
+    updatedAt: "",
+    inFooter: false
+  },
 ]
 
 

@@ -348,11 +348,9 @@ export function SiteFooter() {
 
         <div className="font-ui mt-12 flex flex-col justify-between gap-2 border-t border-primary-foreground/20 pt-6 text-xs font-normal text-primary-foreground/60 sm:flex-row">
           <span>
-            © {NOW.getUTCFullYear()} DailyEcho360. All rights reserved.
+            © {NOW.getUTCFullYear()} DailyEcho360.com. All rights reserved.
           </span>
-          <span>
-            All stories on this preview are illustrative sample content.
-          </span>
+          
         </div>
       </div>
     </footer>
