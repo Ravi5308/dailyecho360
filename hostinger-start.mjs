@@ -1,32 +1,31 @@
-
-import { spawn } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { serve } from 'srvx'
+import { loadServerEntry } from 'srvx/loader'
+import { staticMiddleware } from 'srvx/static'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 
-const child = spawn(
-  process.execPath,
-  [
-    path.join(root, 'node_modules/srvx/bin/srvx.mjs'),
-    'serve',
-    '--prod',
-    '--entry',
-    path.join(root, 'dist/server/server.js'),
-    '--static',
-    path.join(root, 'dist/client'),
-  ],
-  {
-    cwd: root,
-    env: process.env,
-    stdio: 'inherit',
-  },
-)
+const loaded = await loadServerEntry({
+  entry: path.join(root, 'dist/server/server.js'),
+  dir: root,
+})
 
-for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.on(signal, () => child.kill(signal))
+if (loaded.notFound || !loaded.fetch) {
+  throw new Error('Unable to load TanStack Start server handler')
 }
 
-child.on('exit', (code) => {
-  process.exit(code ?? 1)
+const server = serve({
+  port: Number(process.env.PORT || 3000),
+  hostname: '0.0.0.0',
+  middleware: [
+    staticMiddleware({
+      dir: path.join(root, 'dist/client'),
+    }),
+  ],
+  fetch: loaded.fetch,
 })
+
+await server.ready()
+
+console.log(`DailyEcho360 listening on ${server.url}`)
