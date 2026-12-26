@@ -402,11 +402,33 @@ export async function getRelatedArticles(
 
 
 export async function getBreakingArticles(): Promise<Article[]> {
-  await loadArticles()
+  const baseUrl =
+    typeof window === 'undefined'
+      ? process.env.VITE_APP_URL || 'http://localhost:3000'
+      : window.location.origin
 
-  return state.articles.filter(
-    (a) =>  a.status === 'published',
-  ).slice(0, 5)
+  const response = await fetch(
+    `${baseUrl}/api/public-articles.php`,
+    { cache: 'no-store' },
+  )
+
+  const result = (await response.json()) as {
+    success: boolean
+    articles: ApiArticle[]
+    message?: string
+  }
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || 'Unable to load breaking articles')
+  }
+
+  return result.articles
+    .map(mapArticle)
+    .filter(
+      (article) =>
+        article.status === 'published' && article.breaking,
+    )
+    .slice(0, 5)
 }
 
 export async function getMostReadArticles(): Promise<Article[]> {
