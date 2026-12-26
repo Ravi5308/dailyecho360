@@ -45,6 +45,27 @@ export const Route = createFileRoute('/_site/')({
 function Home() {
   const { articles: all } = Route.useLoaderData()
   const lead = all.find((a) => a.featured) ?? all[0]
+
+  // Display a friendly message when there are no published articles.
+  if (!lead) {
+    return (
+      <div className="mx-auto max-w-content px-4 py-20 text-center sm:px-6">
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          More stories coming soon
+        </h1>
+
+        <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+          Our correspondents are working on the latest stories.
+          Please check back soon.
+        </p>
+
+        <p className="mt-6 text-sm text-muted-foreground">
+          In the meantime, explore our sections and stay tuned for updates.
+        </p>
+      </div>
+    )
+  }
+
   const rest = all.filter((a) => a.id !== lead.id && a.section !== 'opinion')
   const secondary = rest.filter((a) => a.featured).slice(0, 2)
   
