@@ -20,14 +20,9 @@ import {
 } from '@/lib/cms-store'
 export const Route = createFileRoute('/_site/')({
   loader: async () => {
-    const baseUrl =
-      typeof window === 'undefined'
-        ? 'http://localhost:3000'
-        : window.location.origin
-
-    const response = await fetch(
-      `${baseUrl}/api/public-articles.php`,
-    )
+    const response = await fetch('/api/public-articles.php', {
+      cache: 'no-store',
+    })
 
     const result = await response.json()
 
