@@ -20,7 +20,17 @@ import {
 } from '@/lib/cms-store'
 export const Route = createFileRoute('/_site/')({
   loader: async () => {
-    const response = await fetch('/api/public-articles.php', {
+    const baseUrl =
+      typeof window === 'undefined'
+        ? process.env.PHP_API_URL || 'https://api.dailyecho360.com'
+        : window.location.origin
+
+    const apiUrl =
+      typeof window === 'undefined'
+        ? `${baseUrl.replace(/\/+$/, '')}/public-articles.php`
+        : `${baseUrl}/api/public-articles.php`
+
+    const response = await fetch(apiUrl, {
       cache: 'no-store',
     })
 
