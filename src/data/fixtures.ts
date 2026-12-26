@@ -412,14 +412,154 @@ export const articles: Article[] = [
   },
 ]
 
+
 export const pages: StaticPage[] = [
-  { id: 'p1', slug: 'about', title: 'About us', content: '',status: 'published', updatedAt: '2026-09-12T10:00:00Z', inFooter: true },
-  { id: 'p2', slug: 'editorial-standards', title: 'Editorial standards',content: '', status: 'published', updatedAt: '2026-08-03T10:00:00Z', inFooter: true },
-  { id: 'p3', slug: 'contact', title: 'Contact the newsroom', status: 'published',content: '', updatedAt: '2026-10-01T10:00:00Z', inFooter: true },
-  { id: 'p4', slug: 'corrections', title: 'Corrections & clarifications',content: '', status: 'published', updatedAt: '2026-10-28T10:00:00Z', inFooter: true },
-  { id: 'p5', slug: 'privacy', title: 'Privacy policy', status: 'published',content: '', updatedAt: '2026-06-20T10:00:00Z', inFooter: true },
-  { id: 'p6', slug: 'careers', title: 'Work with us', status: 'draft', content: '',updatedAt: '2026-10-30T10:00:00Z', inFooter: false },
+  {
+    id: 'p1',
+    slug: 'about',
+    title: 'About us',
+    content: `
+      <p>DailyEcho360 is an independent digital news publication committed to delivering accurate, reliable and meaningful journalism.</p>
+
+      <p>Our aim is to keep readers informed about the events, developments and ideas shaping the world around them. We cover a wide range of subjects, including world affairs, politics, business, technology, science, climate, health, sport and culture.</p>
+
+      <h2>Our mission</h2>
+      <p>Our mission is to provide clear, responsible and accessible reporting that helps readers understand the news and make sense of a changing world.</p>
+
+      <h2>Our approach</h2>
+      <p>We value accuracy, fairness, transparency and accountability. We aim to distinguish fact from opinion, provide context where it matters and correct errors when they occur.</p>
+
+      <p>Thank you for reading DailyEcho360.</p>
+    `,
+    status: 'published',
+    updatedAt: '2026-09-12T10:00:00Z',
+    inFooter: true,
+  },
+  {
+    id: 'p2',
+    slug: 'editorial-standards',
+    title: 'Editorial standards',
+    content: `
+      <p>DailyEcho360 is committed to responsible journalism. Our editorial standards guide how we research, report, write, edit and publish our content.</p>
+
+      <h2>Accuracy and verification</h2>
+      <p>We aim to verify information before publication and rely on credible sources, supporting evidence and relevant documentation. Where information cannot be independently confirmed, we seek to make that clear to readers.</p>
+
+      <h2>Fairness and independence</h2>
+      <p>We aim to represent relevant perspectives fairly and provide appropriate context. Editorial decisions should be guided by the public interest and not by personal or commercial pressure.</p>
+
+      <h2>Sources and attribution</h2>
+      <p>We seek to identify sources wherever appropriate and give proper attribution to information, quotations, images and other material obtained from third parties.</p>
+
+      <h2>Separating news and opinion</h2>
+      <p>News reporting should be presented fairly and factually. Opinion and commentary should be recognisable as such and should not be confused with straight news reporting.</p>
+
+      <h2>Privacy and sensitivity</h2>
+      <p>We aim to respect individual privacy and exercise care when reporting on children, vulnerable people, personal tragedies and other sensitive matters.</p>
+
+      <h2>Accountability</h2>
+      <p>When we identify an error, we aim to review it promptly and make appropriate corrections or clarifications. Readers are encouraged to bring potential errors to our attention.</p>
+    `,
+    status: 'published',
+    updatedAt: '2026-08-03T10:00:00Z',
+    inFooter: true,
+  },
+  {
+    id: 'p3',
+    slug: 'contact',
+    title: 'Contact the newsroom',
+    content: `
+      <p>We welcome feedback, questions, story suggestions and information from our readers.</p>
+
+      <h2>General enquiries</h2>
+      <p>For general questions or feedback about DailyEcho360, please use the contact details provided on our website.</p>
+
+      <h2>News tips and story suggestions</h2>
+      <p>If you have information about a story, a news tip or a suggestion for our newsroom, please include the relevant details and any supporting information when contacting us.</p>
+
+      <h2>Corrections and clarifications</h2>
+      <p>If you believe an article contains an error or requires clarification, please include the article title or link and explain the issue. Our team will review your feedback.</p>
+
+      <p>We appreciate your interest in DailyEcho360 and thank you for helping us improve our journalism.</p>
+    `,
+    status: 'published',
+    updatedAt: '2026-10-01T10:00:00Z',
+    inFooter: true,
+  },
+  {
+    id: 'p4',
+    slug: 'corrections',
+    title: 'Corrections & clarifications',
+    content: `
+      <p>Accuracy matters to DailyEcho360. We take errors seriously and aim to correct factual inaccuracies and clarify information when necessary.</p>
+
+      <h2>How to report an error</h2>
+      <p>Readers who identify a possible error are encouraged to contact our newsroom. Please provide the article title or URL, describe the issue and include any supporting information that may help us investigate.</p>
+
+      <h2>How we review corrections</h2>
+      <p>We review correction requests and assess the information available. Where an error is confirmed, we aim to make the necessary correction as promptly as possible.</p>
+
+      <h2>Transparency</h2>
+      <p>Where appropriate, significant corrections or clarifications will be identified in the relevant article so readers can understand what has changed.</p>
+
+      <h2>Clarifications</h2>
+      <p>If an article is factually accurate but may be unclear or incomplete, we may add further context or clarification to help readers understand the subject.</p>
+
+      <p>Our commitment is to maintain the accuracy and integrity of our published content.</p>
+    `,
+    status: 'published',
+    updatedAt: '2026-10-28T10:00:00Z',
+    inFooter: true,
+  },
+  {
+    id: 'p5',
+    slug: 'privacy',
+    title: 'Privacy policy',
+    content: `
+      <p>This Privacy Policy explains how DailyEcho360 may collect, use and protect information when visitors access or interact with this website.</p>
+
+      <h2>Information you provide</h2>
+      <p>If you contact us through a website form or other communication channel, you may provide information such as your name, email address and the contents of your message.</p>
+
+      <h2>How information may be used</h2>
+      <p>Information submitted to us may be used to respond to enquiries, review feedback, consider news tips, address correction requests and maintain the operation and security of our website.</p>
+
+      <h2>Cookies and technical information</h2>
+      <p>Websites may use cookies and similar technologies to support essential functionality and understand how visitors use their services. The technologies used on this website and their purposes should be described in accordance with the services actually enabled.</p>
+
+      <h2>Sharing of information</h2>
+      <p>Personal information should only be shared where necessary to operate the website, provide a requested service, meet a legal obligation or protect legitimate rights and security.</p>
+
+      <h2>Data security and retention</h2>
+      <p>We take reasonable steps to protect information against unauthorised access, loss or misuse. Information should be retained only for as long as necessary for its intended purpose or as required by applicable law.</p>
+
+      <h2>Your privacy rights</h2>
+      <p>Depending on applicable law, you may have rights to request access to, correction of or deletion of personal information held about you.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>This policy may be updated when our website, services or legal requirements change. Any revised version will be published on this page.</p>
+
+      <h2>Privacy enquiries</h2>
+      <p>For privacy-related questions or requests, please contact DailyEcho360 using the contact details provided on this website.</p>
+    `,
+    status: 'published',
+    updatedAt: '2026-06-20T10:00:00Z',
+    inFooter: true,
+  },
+  {
+    id: 'p6',
+    slug: 'careers',
+    title: 'Work with us',
+    content: `
+      <p>We are interested in hearing from people who are passionate about journalism, storytelling and keeping audiences informed.</p>
+      <p>Information about opportunities to work with DailyEcho360 will be published here when positions become available.</p>
+    `,
+    status: 'draft',
+    updatedAt: '2026-10-30T10:00:00Z',
+    inFooter: false,
+  },
 ]
+
 
 export const media: MediaAsset[] = [
   { id: 'm1', file: 'summit.png', alt: 'Delegates walk through a colonnade as photographers look on', credit: 'DailyEcho360', width: 1376, height: 768, sizeKb: 1946, uploadedAt: '2026-11-02T07:12:00Z', usedIn: 1 },

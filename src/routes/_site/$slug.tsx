@@ -1,13 +1,20 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import DOMPurify from 'isomorphic-dompurify'
 
-import type { StaticPage } from '@/data/fixtures'
-import { loadPublicPage } from '@/lib/public-pages-store'
+import { pages } from '@/data/fixtures'
 
 export const Route = createFileRoute('/_site/$slug')({
-  loader: async ({ params }): Promise<StaticPage> => {
-    return await loadPublicPage(params.slug)
+  loader: ({ params }) => {
+    const page = pages.find(
+      (item) => item.slug === params.slug && item.status === 'published',
+    )
+
+    if (!page) {
+      throw notFound()
+    }
+
+    return page
   },
   component: PublicPage,
   errorComponent: PublicPageError,
@@ -33,7 +40,10 @@ function PublicPage() {
         .split(/\n\s*\n/)
         .map((paragraph) => paragraph.trim())
         .filter(Boolean)
-        .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, '<br>')}</p>`)
+        .map(
+          (paragraph) =>
+            `<p>${escapeHtml(paragraph).replace(/\n/g, '<br>')}</p>`,
+        )
         .join('')
 
   const safeHtml = DOMPurify.sanitize(htmlContent, {
