@@ -11,8 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
-import { sections, type StaticPage } from '@/data/fixtures'
-import { loadPublicPages } from '@/lib/public-pages-store'
+import { sections } from '@/data/fixtures'
 import { NOW } from '@/lib/news'
 import { getBreakingArticles } from '@/lib/cms-store'
 
@@ -272,25 +271,12 @@ useEffect(() => {
 
 
 export function SiteFooter() {
-  const [footerPages, setFooterPages] = useState<StaticPage[]>([])
-
-  useEffect(() => {
-    let active = true
-
-    loadPublicPages()
-      .then((result) => {
-        if (active) {
-          setFooterPages(result.filter((page) => page.inFooter))
-        }
-      })
-      .catch((error) => {
-        console.error('Unable to load footer pages:', error)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
+  const footerPages = [
+  { slug: 'about', title: 'About Us' },
+  { slug: 'contact', title: 'Contact Us' },
+  { slug: 'terms', title: 'Terms & Conditions' },
+  { slug: 'privacy', title: 'Privacy Policy' },
+]
 
   return (
     <footer className="mt-20 bg-primary text-primary-foreground font-normal">
@@ -346,13 +332,14 @@ export function SiteFooter() {
             </p>
             <ul className="mt-3 space-y-2 max-w-sm text-sm text-primary-foreground/70">
               {footerPages.map((p) => (
-                <li key={p.id}>
-                  <a
-                    href={`/${p.slug}`}
+                <li key={p.slug}>
+                  <Link
+                    to="/$slug"
+                    params={{ slug: p.slug }}
                     className="hover:underline"
                   >
                     {p.title}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
