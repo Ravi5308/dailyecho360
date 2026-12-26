@@ -49,10 +49,99 @@ function LoginScreen({
   onLogin: (username: string, password: string) => Promise<void>
 }) {
   const [username, setUsername] = useState('admin')
+  const [mode, setMode] = useState<'login' | 'forgot' | 'reset'>('login')
+  const [email, setEmail] = useState('')
+  const [recoveryMessage, setRecoveryMessage] = useState('')
+  const [resetToken, setResetToken] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const token = params.get('token')
+
+    if (token) {
+      setResetToken(token)
+      setMode('reset')
+    }
+  }, [])
+  async function handleForgotPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    setRecoveryMessage('')
+    setLoading(true)
+
+    try {
+      const response = await fetch('/api/forgot-password.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ email }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Unable to process your request.')
+      }
+
+      setRecoveryMessage(data.message)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Password recovery failed.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    setRecoveryMessage('')
+
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
+
+    if (newPassword.length < 12) {
+      setError('Password must contain at least 12 characters.')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const response = await fetch('/api/reset-password.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          token: resetToken,
+          password: newPassword,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Unable to reset your password.')
+      }
+
+      setRecoveryMessage(data.message)
+      setNewPassword('')
+      setConfirmPassword('')
+      setResetToken('')
+      setMode('login')
+      window.history.replaceState({}, '', '/admin')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Password reset failed.')
+    } finally {
+      setLoading(false)
+    }
+  }
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
@@ -65,8 +154,115 @@ function LoginScreen({
     } finally {
       setLoading(false)
     }
+    
+  }
+    if (mode === 'forgot') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/50 px-4">
+        <div className="w-full max-w-md rounded-lg border bg-background p-8 shadow-sm">
+          <h1 className="font-display text-3xl font-extrabold text-center">
+            Forgot password?
+          </h1>
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            Enter your administrator email address. If it is registered, we will send you a reset link.
+          </p>
+
+          <form onSubmit={handleForgotPassword} className="mt-6 space-y-5">
+            <div className="space-y-2">
+              <label htmlFor="recovery-email" className="text-sm font-medium">
+                Email address
+              </label>
+              <input
+                id="recovery-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              />
+            </div>
+
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            {recoveryMessage && (
+              <p className="text-sm text-green-700">{recoveryMessage}</p>
+            )}
+
+            <Button type="submit" disabled={loading} className="w-full">
+              {loading ? 'Sending...' : 'Send reset link'}
+            </Button>
+          </form>
+
+          <button
+            type="button"
+            className="mt-5 w-full text-center text-sm text-primary underline"
+            onClick={() => {
+              setMode('login')
+              setError('')
+              setRecoveryMessage('')
+            }}
+          >
+            Back to sign in
+          </button>
+        </div>
+      </div>
+    )
   }
 
+  if (mode === 'reset') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/50 px-4">
+        <div className="w-full max-w-md rounded-lg border bg-background p-8 shadow-sm">
+          <h1 className="font-display text-3xl font-extrabold text-center">
+            Reset password
+          </h1>
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            Choose a new password with at least 12 characters.
+          </p>
+
+          <form onSubmit={handleResetPassword} className="mt-6 space-y-5">
+            <div className="space-y-2">
+              <label htmlFor="new-password" className="text-sm font-medium">
+                New password
+              </label>
+              <input
+                id="new-password"
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="confirm-password" className="text-sm font-medium">
+                Confirm new password
+              </label>
+              <input
+                id="confirm-password"
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              />
+            </div>
+
+            {error && <p className="text-sm text-destructive">{error}</p>}
+
+            <Button type="submit" disabled={loading} className="w-full">
+              {loading ? 'Resetting...' : 'Reset password'}
+            </Button>
+          </form>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50 px-4">
       <div className="w-full max-w-md rounded-lg border bg-background p-8 shadow-sm">
@@ -121,6 +317,15 @@ function LoginScreen({
             {loading ? 'Signing in...' : 'Sign in'}
           </Button>
         </form>
+        <p className="mt-4 text-center text-sm">
+          <button
+            type="button"
+            className="text-primary underline underline-offset-4"
+            onClick={() => setMode('forgot')}
+          >
+            Forgot password?
+          </button>
+        </p>
       </div>
     </div>
   )
