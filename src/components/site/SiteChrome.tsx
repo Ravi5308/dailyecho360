@@ -173,7 +173,7 @@ useEffect(() => {
                 <Link
                   to="/"
                   onClick={() => setMenuOpen(false)}
-                  className="font-ui border-b py-3 text-sm font-semibold"
+                  className="font-ui border-b py-3 text-lg font-bold"
                 >
                   Home
                 </Link>
@@ -184,7 +184,7 @@ useEffect(() => {
                     to="/section/$section"
                     params={{ section: s.slug }}
                     onClick={() => setMenuOpen(false)}
-                    className="font-ui border-b py-3 text-sm font-semibold"
+                    className="font-ui border-b py-3 text-lg font-bold"
                     activeProps={{ className: 'text-breaking' }}
                   >
                     {s.name}
