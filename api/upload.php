@@ -37,7 +37,7 @@ if (!isset($allowed[$mime])) {
 }
 
 $projectRoot = dirname(__DIR__);
-$relativeDir = '/img/articles/' . date('Y');
+$relativeDir = '/public/img/articles/' . date('Y');
 $uploadDir = $projectRoot . '/public' . $relativeDir;
 
 if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {

@@ -59,7 +59,7 @@ try {
 
     // Allow only files generated in the article upload directory
     if (!preg_match(
-        '#^/img/articles/\d{4}/[a-f0-9]{32}\.(jpg|jpeg|png|webp|gif)$#i',
+        '#^/public/img/articles/\d{4}/[a-f0-9]{32}\.(jpg|jpeg|png|webp|gif)$#i',
         $filePath
     )) {
         $pdo->rollBack();
