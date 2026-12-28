@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 requireAdmin();
-
+$relativeDir = '/img/articles/' . date('Y');
+$uploadDir = $projectRoot . '/public' . $relativeDir;
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(['success' => false, 'message' => 'Method not allowed'], 405);
 }
@@ -51,7 +52,7 @@ if (!move_uploaded_file($file['tmp_name'], $destination)) {
     jsonResponse(['success' => false, 'message' => 'Unable to save image'], 500);
 }
 
-$relativePath = '/public' . $relativeDir . '/' . $filename;
+$relativePath = $relativeDir . '/' . $filename;
 
 try {
     $stmt = db()->prepare(
