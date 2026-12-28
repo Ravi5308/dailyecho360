@@ -51,7 +51,7 @@ if (!move_uploaded_file($file['tmp_name'], $destination)) {
     jsonResponse(['success' => false, 'message' => 'Unable to save image'], 500);
 }
 
-$relativePath = $relativeDir . '/' . $filename;
+$relativePath = '/public' . $relativeDir . '/' . $filename;
 
 try {
     $stmt = db()->prepare(
