@@ -144,7 +144,7 @@
     )
 
   // The sample data is pinned to this moment so relative times stay stable.
-  export const NOW = new Date('2026-11-02T10:00:00Z')
+  export const NOW = new Date()
 
   export function timeAgo(iso: string) {
     const mins = Math.round((NOW.getTime() - new Date(iso).getTime()) / 60000)
