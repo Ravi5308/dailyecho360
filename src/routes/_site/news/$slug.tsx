@@ -22,7 +22,7 @@ import {
   getMostReadArticles,
   type ApiArticle,
 } from '@/lib/cms-store'
-
+import DOMPurify from 'isomorphic-dompurify'
 export const Route = createFileRoute('/_site/news/$slug')({
   loader: async ({ params }) => {
   const baseUrl =
@@ -296,9 +296,18 @@ function ArticlePage() {
           <div className="prose-news mt-6 !mx-0 !max-w-none text-left">
             
             {article.body.map((block, i) => {
-              if (block.type === 'h2') {
-                return <h2 key={i}>{block.text}</h2>
-              }
+              if (block.type === 'rich') {
+                  const safeHtml = DOMPurify.sanitize(block.html, {
+                    USE_PROFILES: { html: true },
+                  })
+
+                  return (
+                    <div
+                      key={i}
+                      dangerouslySetInnerHTML={{ __html: safeHtml }}
+                    />
+                  )
+                }
 
               if (block.type === 'quote') {
                 return (

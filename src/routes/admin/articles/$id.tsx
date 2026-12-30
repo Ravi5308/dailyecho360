@@ -1,4 +1,7 @@
+
 import { useEffect, useMemo, useRef, useState } from 'react'
+import DOMPurify from 'isomorphic-dompurify'
+import { ArticleRichTextEditor } from '@/components/admin/article-rich-text-editor'
 import {
   Link,
   createFileRoute,
@@ -8,17 +11,8 @@ import {
   ArrowLeft,
   CalendarClock,
   Eye,
-  Heading2,
   ImagePlus,
-  Megaphone,
-  Pilcrow,
-  Quote,
   Send,
-  Share2,
-  Video,
-  ArrowDown,
-  ArrowUp,
-  Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -43,11 +37,15 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { type Article, type ArticleBlock } from '@/data/fixtures'
 import {
-  type Article,
-  type ArticleBlock,
-} from '@/data/fixtures'
-import { cms, loadArticles, loadCategories, loadMedia, uploadMedia, useCms } from '@/lib/cms-store'
+  cms,
+  loadArticles,
+  loadCategories,
+  loadMedia,
+  uploadMedia,
+  useCms,
+} from '@/lib/cms-store'
 import { NOW, formatDate, getArticle, imageUrl } from '@/lib/news'
 import { cn } from '@/lib/utils'
 
@@ -149,76 +147,39 @@ function EditorForm({ initial }: { initial: Article }) {
   const [saving, setSaving] = useState(false)
   const [body, setBody] = useState<ArticleBlock[]>(initial.body)
   const [tags, setTags] = useState(initial.tags.join(', '))
+
   const lastSavedSnapshot = useRef(
-  JSON.stringify({
-    draft: initial,
-    body: initial.body,
-    tags: initial.tags.join(', '),
-  }),
-)
+    JSON.stringify({
+      draft: initial,
+      body: initial.body,
+      tags: initial.tags.join(', '),
+    }),
+  )
 
-const lastAttemptedSnapshot = useRef<string | null>(null)
+  const lastAttemptedSnapshot = useRef<string | null>(null)
 
-const [autoSaveStatus, setAutoSaveStatus] = useState<
-  'saved' | 'unsaved' | 'saving' | 'error' | 'idle'
->('saved')
+  const [autoSaveStatus, setAutoSaveStatus] = useState<
+    'saved' | 'unsaved' | 'saving' | 'error' | 'idle'
+  >('saved')
+
   const [slugTouched, setSlugTouched] = useState(!!initial.slug)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [inlineImagePickerOpen, setInlineImagePickerOpen] = useState(false)
-  const [inlineImageInsertIndex, setInlineImageInsertIndex] = useState<number | null>(null)
+
+  const [pendingImageInsert, setPendingImageInsert] = useState<
+    ((file: string, alt: string) => void) | null
+  >(null)
+
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const isNew = !initial.id
-    function insertVideo() {
-    setBody((current) => [
-      ...current,
-      { type: 'video', url: '' },
-    ])
-  }
 
-  function insertSocial() {
-    setBody((current) => [
-      ...current,
-      { type: 'social', platform: 'x', url: '' },
-    ])
-  }
-
-  function insertAd() {
-    setBody((current) => [
-      ...current,
-      { type: 'ad', slotId: '' },
-    ])
-  }
-  function moveBlock(index: number, direction: -1 | 1) {
-  setBody((current) => {
-    const targetIndex = index + direction
-
-    if (targetIndex < 0 || targetIndex >= current.length) {
-      return current
-    }
-
-    const updated = [...current]
-
-    ;[updated[index], updated[targetIndex]] = [
-      updated[targetIndex],
-      updated[index],
-    ]
-
-    return updated
-  })
-}
-
-function deleteBlock(index: number) {
-  setBody((current) =>
-    current.filter((_, i) => i !== index),
-  )
-}
   useEffect(() => {
-  loadCategories().catch((error) => {
-    toast.error(
-      error instanceof Error ? error.message : 'Unable to load categories',
-    )
-  })
+    loadCategories().catch((error) => {
+      toast.error(
+        error instanceof Error ? error.message : 'Unable to load categories',
+      )
+    })
 
     loadMedia().catch((error) => {
       toast.error(
@@ -232,29 +193,40 @@ function deleteBlock(index: number) {
 
   const isFuture = new Date(draft.publishedAt) > NOW
 
-  const words = useMemo(
-    () =>
-      body
-          .filter(
-            (block): block is Extract<
-              ArticleBlock,
-              { type: 'p' | 'h2' | 'quote' }
-            > =>
-              block.type === 'p' ||
-              block.type === 'h2' ||
-              block.type === 'quote',
-          )
-          .map((block) => block.text)
-          .join(' ')
-          .split(/\s+/)
-          .filter(Boolean).length,
-    [body],
-  )
+  // Count words from both rich-text content and legacy text blocks.
+  const words = useMemo(() => {
+    const text = body
+      .map((block) => {
+        if (block.type === 'rich') {
+          return block.html
+            .replace(/<[^>]*>/g, ' ')
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'")
+        }
+
+        if (
+          block.type === 'p' ||
+          block.type === 'h2' ||
+          block.type === 'quote'
+        ) {
+          return block.text
+        }
+
+        return ''
+      })
+      .join(' ')
+
+    return text.split(/\s+/).filter(Boolean).length
+  }, [body])
 
   async function save(
     intent: 'draft' | 'review' | 'publish',
     silent = false,
-    ) {
+  ) {
     if (saving) return
 
     const next: Record<string, string> = {}
@@ -264,9 +236,17 @@ function deleteBlock(index: number) {
     }
 
     if (intent === 'publish') {
-      if (!draft.dek.trim()) next.dek = 'Add a standfirst before publishing.'
-      if (!draft.image) next.image = 'Choose a featured image.'
-      if (words < 20) next.body = 'The story needs at least a few paragraphs.'
+      if (!draft.dek.trim()) {
+        next.dek = 'Add a standfirst before publishing.'
+      }
+
+      if (!draft.image) {
+        next.image = 'Choose a featured image.'
+      }
+
+      if (words < 20) {
+        next.body = 'The story needs at least a few paragraphs.'
+      }
     }
 
     setErrors(next)
@@ -275,8 +255,8 @@ function deleteBlock(index: number) {
       if (!silent) {
         toast.error('Please fix the highlighted fields.')
       }
-  return
-}
+      return
+    }
 
     const status =
       intent === 'publish'
@@ -298,8 +278,14 @@ function deleteBlock(index: number) {
 
     setSaving(true)
 
+    console.log('ARTICLE BODY BEFORE SAVE:', saved.body)
+    console.log('ARTICLE CONTENT JSON:', JSON.stringify(saved.body))
+
     try {
       const persisted = await cms.saveArticle(saved)
+
+  console.log('ARTICLE BODY AFTER SAVE:', persisted.body)
+
       lastSavedSnapshot.current = JSON.stringify({
         draft: persisted,
         body: saved.body,
@@ -329,8 +315,9 @@ function deleteBlock(index: number) {
       }
     } catch (error) {
       if (silent) {
-          setAutoSaveStatus('error')
-        }
+        setAutoSaveStatus('error')
+      }
+
       toast.error(
         error instanceof Error ? error.message : 'Unable to save article',
       )
@@ -338,66 +325,39 @@ function deleteBlock(index: number) {
       setSaving(false)
     }
   }
-useEffect(() => {
-  const snapshot = JSON.stringify({
-    draft,
-    body,
-    tags,
-  })
 
-  if (snapshot === lastSavedSnapshot.current) {
-    setAutoSaveStatus('saved')
-    return
-  }
+  // Autosave article changes.
+  useEffect(() => {
+    const snapshot = JSON.stringify({
+      draft,
+      body,
+      tags,
+    })
 
-  if (!draft.title.trim()) {
-    setAutoSaveStatus('idle')
-    return
-  }
+    if (snapshot === lastSavedSnapshot.current) {
+      setAutoSaveStatus('saved')
+      return
+    }
 
-  if (saving) return
+    if (!draft.title.trim()) {
+      setAutoSaveStatus('idle')
+      return
+    }
 
-  if (snapshot === lastAttemptedSnapshot.current) return
+    if (saving) return
 
-  setAutoSaveStatus('unsaved')
+    if (snapshot === lastAttemptedSnapshot.current) return
 
-  const timer = window.setTimeout(() => {
-    lastAttemptedSnapshot.current = snapshot
-    setAutoSaveStatus('saving')
-    void save('draft', true)
-  }, 2000)
+    setAutoSaveStatus('unsaved')
 
-  return () => window.clearTimeout(timer)
+    const timer = window.setTimeout(() => {
+      lastAttemptedSnapshot.current = snapshot
+      setAutoSaveStatus('saving')
+      void save('draft', true)
+    }, 2000)
+
+    return () => window.clearTimeout(timer)
   }, [draft, body, tags, saving])
-  function insert(type: 'p' | 'h2' | 'quote') {
-    setBody((current) => [
-      ...current,
-      type === 'h2'
-        ? { type: 'h2', text: '' }
-        : type === 'quote'
-          ? { type: 'quote', text: '' }
-          : { type: 'p', text: '' },
-    ])
-  }
-
-  function openInlineImagePicker(index: number) {
-    setInlineImageInsertIndex(index)
-    setInlineImagePickerOpen(true)
-  }
-
-  function updateBlockText(
-    index: number,
-    type: 'p' | 'h2' | 'quote',
-    value: string,
-  ) {
-    setBody((current) =>
-      current.map((item, i) =>
-        i === index && item.type === type
-          ? { ...item, text: value }
-          : item,
-      ),
-    )
-  }
 
   return (
     <div className="space-y-6">
@@ -408,10 +368,12 @@ useEffect(() => {
               <ArrowLeft />
             </Link>
           </Button>
+
           <div>
             <h1 className="font-display text-2xl font-extrabold">
               {isNew ? 'New article' : 'Edit article'}
             </h1>
+
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <StatusBadge status={draft.status} />
               {!isNew && (
@@ -446,14 +408,14 @@ useEffect(() => {
                       : 'Add a headline to enable autosave'}
             </span>
 
-              <Button
-                variant="outline"
-                disabled={saving}
-                onClick={() => void save('draft')}
-              >
-                {saving ? 'Saving...' : 'Save draft'}
-              </Button>
-        </div>
+            <Button
+              variant="outline"
+              disabled={saving}
+              onClick={() => void save('draft')}
+            >
+              {saving ? 'Saving...' : 'Save draft'}
+            </Button>
+          </div>
 
           <Button
             variant="outline"
@@ -490,7 +452,10 @@ useEffect(() => {
                   value={draft.title}
                   onChange={(e) => {
                     update('title', e.target.value)
-                    if (!slugTouched) update('slug', slugify(e.target.value))
+
+                    if (!slugTouched) {
+                      update('slug', slugify(e.target.value))
+                    }
                   }}
                   placeholder="Write a clear, specific headline"
                   aria-invalid={!!errors.title}
@@ -516,242 +481,22 @@ useEffect(() => {
                 />
               </Field>
 
+              {/* Rich-text article editor */}
               <Field
                 label="Story"
                 htmlFor="body"
                 error={errors.body}
                 hint={`${words} words · ~${Math.max(1, Math.round(words / 220))} min read`}
               >
-                <div className="rounded-md border border-input focus-within:ring-[3px] focus-within:ring-ring/50">
-                  <div className="flex flex-wrap gap-1 border-b px-2 py-1.5">
-                    <ToolbarButton label="Paragraph" onClick={() => insert('p')}>
-                      <Pilcrow />
-                    </ToolbarButton>
-
-                    <ToolbarButton label="Subheading" onClick={() => insert('h2')}>
-                      <Heading2 />
-                    </ToolbarButton>
-
-                    <ToolbarButton label="Pull quote" onClick={() => insert('quote')}>
-                      <Quote />
-                    </ToolbarButton>
-
-                    <ToolbarButton
-                      label="Insert image at end"
-                      onClick={() => openInlineImagePicker(body.length)}
-                    >
-                      <ImagePlus />
-                    </ToolbarButton>
-                    <ToolbarButton label="YouTube video" onClick={insertVideo}>
-                    <Video />
-                    </ToolbarButton>
-
-                    <ToolbarButton label="Social media" onClick={insertSocial}>
-                      <Share2 />
-                    </ToolbarButton>
-
-                    <ToolbarButton label="Google Ad" onClick={insertAd}>
-                      <Megaphone />
-                    </ToolbarButton>
-                    <span className="ml-auto self-center text-[0.7rem] text-muted-foreground">
-                      Add paragraphs, subheadings, quotes and images
-                    </span>
-                  </div>
-
-                  <div className="space-y-4 p-4">
-                    
-                    {body.map((block, index) => (
-                      <div key={index} className="space-y-2">
-                        {block.type === 'h2' ? (
-                          <Input
-                            value={block.text}
-                            placeholder="Subheading"
-                            className="font-display text-xl font-bold"
-                            onChange={(e) =>
-                              updateBlockText(index, 'h2', e.target.value)
-                            }
-                          />
-                        ) : block.type === 'quote' ? (
-                          <Textarea
-                            value={block.text}
-                            placeholder="Pull quote"
-                            onChange={(e) =>
-                              updateBlockText(index, 'quote', e.target.value)
-                            }
-                          />
-                        ) : block.type === 'p' ? (
-                          <Textarea
-                            value={block.text}
-                            placeholder="Write paragraph..."
-                            rows={4}
-                            onChange={(e) =>
-                              updateBlockText(index, 'p', e.target.value)
-                            }
-                          />
-                        ) : block.type === 'image' ? (
-                          <div className="space-y-2 rounded-sm border p-3">
-                            <img
-                              src={imageUrl(block.file, 800)}
-                              alt={block.alt || ''}
-                              className="w-full rounded-sm"
-                            />
-                            <Input
-                              value={block.alt || ''}
-                              placeholder="Image alt text"
-                              onChange={(e) =>
-                                setBody((current) =>
-                                  current.map((item, i) =>
-                                    i === index && item.type === 'image'
-                                      ? { ...item, alt: e.target.value }
-                                      : item,
-                                  ),
-                                )
-                              }
-                            />
-                            <Input
-                              value={block.caption || ''}
-                              placeholder="Image caption (optional)"
-                              onChange={(e) =>
-                                setBody((current) =>
-                                  current.map((item, i) =>
-                                    i === index && item.type === 'image'
-                                      ? { ...item, caption: e.target.value }
-                                      : item,
-                                  ),
-                                )
-                              }
-                            />
-                          </div>
-                        ) : block.type === 'video' ? (
-                          <div className="space-y-2 rounded-sm border p-3">
-                            <p className="text-sm font-semibold">YouTube Video</p>
-                            <Input
-                              value={block.url}
-                              placeholder="Paste YouTube video URL"
-                              onChange={(e) =>
-                                setBody((current) =>
-                                  current.map((item, i) =>
-                                    i === index && item.type === 'video'
-                                      ? { ...item, url: e.target.value }
-                                      : item,
-                                  ),
-                                )
-                              }
-                            />
-                          </div>
-                        ) : block.type === 'social' ? (
-                          <div className="space-y-2 rounded-sm border p-3">
-                            <p className="text-sm font-semibold">Social Media Embed</p>
-                            <Select
-                              value={block.platform}
-                              onValueChange={(value) =>
-                                setBody((current) =>
-                                  current.map((item, i) =>
-                                    i === index && item.type === 'social'
-                                      ? { ...item, platform: value as 'x' | 'instagram' }
-                                      : item,
-                                  ),
-                                )
-                              }
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select platform" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="x">X (Twitter)</SelectItem>
-                                <SelectItem value="instagram">Instagram</SelectItem>
-                              </SelectContent>
-                            </Select>
-                            <Input
-                              value={block.url}
-                              placeholder="Paste social media post URL"
-                              onChange={(e) =>
-                                setBody((current) =>
-                                  current.map((item, i) =>
-                                    i === index && item.type === 'social'
-                                      ? { ...item, url: e.target.value }
-                                      : item,
-                                  ),
-                                )
-                              }
-                            />
-                          </div>
-                        ) : block.type === 'ad' ? (
-                          <div className="space-y-2 rounded-sm border border-dashed p-3">
-                            <p className="text-sm font-semibold">Google AdSense Placement</p>
-                            <Input
-                              value={block.slotId}
-                              placeholder="Enter AdSense ad slot ID"
-                              onChange={(e) =>
-                                setBody((current) =>
-                                  current.map((item, i) =>
-                                    i === index && item.type === 'ad'
-                                      ? { ...item, slotId: e.target.value }
-                                      : item,
-                                  ),
-                                )
-                              }
-                            />
-                          </div>
-                        ) : null}
-
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openInlineImagePicker(index + 1)}
-                          >
-                          <ImagePlus className="mr-2 size-4" />
-                          Add image after
-                        </Button>
-                        <div className="flex flex-wrap items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={index === 0}
-                          onClick={() => moveBlock(index, -1)}
-                        >
-                          <ArrowUp className="mr-1 size-4" />
-                          Move up
-                        </Button>
-
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={index === body.length - 1}
-                          onClick={() => moveBlock(index, 1)}
-                        >
-                          <ArrowDown className="mr-1 size-4" />
-                          Move down
-                        </Button>
-
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => deleteBlock(index)}
-                          className="text-destructive"
-                        >
-                          <Trash2 className="mr-1 size-4" />
-                          Delete
-                        </Button>
-
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openInlineImagePicker(index + 1)}
-                        >
-                          <ImagePlus className="mr-2 size-4" />
-                          Add image after
-                        </Button>
-                      </div>
-                      </div>
-                    ))}
-
-                  </div>
+                <div id="body">
+                  <ArticleRichTextEditor
+                    value={body}
+                    onChange={setBody}
+                    onRequestImage={(insertImage) => {
+                      setPendingImageInsert(() => insertImage)
+                      setInlineImagePickerOpen(true)
+                    }}
+                  />
                 </div>
               </Field>
             </div>
@@ -761,7 +506,9 @@ useEffect(() => {
             <article className="rounded-sm border bg-background p-6 sm:p-10">
               <p className="kicker text-breaking">
                 {draft.breaking ? 'Breaking · ' : ''}
-                {categories.find((category) => category.slug === draft.section)?.name ?? draft.section}
+                {categories.find(
+                  (category) => category.slug === draft.section,
+                )?.name ?? draft.section}
               </p>
 
               <h2 className="font-display mt-3 text-4xl leading-tight font-extrabold">
@@ -779,80 +526,91 @@ useEffect(() => {
               )}
 
               <div className="prose-news mx-auto mt-8 max-w-reading">
-                
-              {body.map((b, i) => {
-                if (b.type === 'h2') {
-                  return <h2 key={i}>{b.text}</h2>
-                }
+                {body.map((b, i) => {
+                  if (b.type === 'rich') {
+                    const safeHtml = DOMPurify.sanitize(b.html, {
+                      USE_PROFILES: { html: true },
+                    })
 
-                if (b.type === 'quote') {
-                  return <blockquote key={i}>“{b.text}”</blockquote>
-                }
-
-                if (b.type === 'image') {
-                  return (
-                    <figure key={i} className="my-8">
-                      <img
-                        src={imageUrl(b.file, 1000)}
-                        alt={b.alt || ''}
-                        className="w-full rounded-sm object-cover"
+                    return (
+                      <div
+                        key={i}
+                        dangerouslySetInnerHTML={{ __html: safeHtml }}
                       />
-                      {b.caption && (
-                        <figcaption className="mt-2 text-sm text-muted-foreground">
-                          {b.caption}
-                        </figcaption>
-                      )}
-                    </figure>
-                  )
-                }
+                    )
+                  }
 
-                if (b.type === 'video') {
-                  return (
-                    <div key={i} className="my-8 rounded-sm border p-4">
-                      <p className="font-semibold">YouTube Video</p>
-                      <p className="mt-1 break-all text-sm text-muted-foreground">
-                        {b.url || 'YouTube URL not added yet'}
-                      </p>
-                    </div>
-                  )
-                }
+                  if (b.type === 'h2') {
+                    return <h2 key={i}>{b.text}</h2>
+                  }
 
-                if (b.type === 'social') {
-                  return (
-                    <div key={i} className="my-8 rounded-sm border p-4">
-                      <p className="font-semibold">
-                        {b.platform === 'x' ? 'X Post' : 'Instagram Embed'}
-                      </p>
-                      <p className="mt-1 break-all text-sm text-muted-foreground">
-                        {b.url || 'Social media URL not added yet'}
-                      </p>
-                    </div>
-                  )
-                }
+                  if (b.type === 'quote') {
+                    return <blockquote key={i}>“{b.text}”</blockquote>
+                  }
 
-                if (b.type === 'ad') {
-                  return (
-                    <div
-                      key={i}
-                      className="my-8 flex min-h-32 items-center justify-center rounded-sm border border-dashed bg-muted/30 p-4"
-                    >
-                      <div className="text-center">
-                        <p className="font-semibold">Google AdSense</p>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          Ad Slot: {b.slotId || 'Not configured'}
+                  if (b.type === 'image') {
+                    return (
+                      <figure key={i} className="my-8">
+                        <img
+                          src={imageUrl(b.file, 1000)}
+                          alt={b.alt || ''}
+                          className="w-full rounded-sm object-cover"
+                        />
+                        {b.caption && (
+                          <figcaption className="mt-2 text-sm text-muted-foreground">
+                            {b.caption}
+                          </figcaption>
+                        )}
+                      </figure>
+                    )
+                  }
+
+                  if (b.type === 'video') {
+                    return (
+                      <div key={i} className="my-8 rounded-sm border p-4">
+                        <p className="font-semibold">YouTube Video</p>
+                        <p className="mt-1 break-all text-sm text-muted-foreground">
+                          {b.url || 'YouTube URL not added yet'}
                         </p>
                       </div>
-                    </div>
-                  )
-                }
+                    )
+                  }
 
-                if (b.type === 'p') {
-                  return <p key={i}>{b.text}</p>
-                }
+                  if (b.type === 'social') {
+                    return (
+                      <div key={i} className="my-8 rounded-sm border p-4">
+                        <p className="font-semibold">
+                          {b.platform === 'x' ? 'X Post' : 'Instagram Embed'}
+                        </p>
+                        <p className="mt-1 break-all text-sm text-muted-foreground">
+                          {b.url || 'Social media URL not added yet'}
+                        </p>
+                      </div>
+                    )
+                  }
 
-                return null
-              })}
+                  if (b.type === 'ad') {
+                    return (
+                      <div
+                        key={i}
+                        className="my-8 flex min-h-32 items-center justify-center rounded-sm border border-dashed bg-muted/30 p-4"
+                      >
+                        <div className="text-center">
+                          <p className="font-semibold">Google AdSense</p>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            Ad Slot: {b.slotId || 'Not configured'}
+                          </p>
+                        </div>
+                      </div>
+                    )
+                  }
 
+                  if (b.type === 'p') {
+                    return <p key={i}>{b.text}</p>
+                  }
+
+                  return null
+                })}
               </div>
             </article>
           </TabsContent>
@@ -1011,7 +769,7 @@ useEffect(() => {
                 {draft.title || 'Headline'} | DailyEcho360
               </p>
               <p className="truncate text-emerald-800">
-                custom-news-portal.netlify.app/news/{draft.slug || '…'}
+                https://dailyecho360.com/news/{draft.slug || '…'}
               </p>
               <p className="mt-0.5 line-clamp-2 text-muted-foreground">
                 {draft.dek || 'Your standfirst appears here.'}
@@ -1039,21 +797,16 @@ useEffect(() => {
       {/* Inline image picker */}
       <MediaPicker
         open={inlineImagePickerOpen}
-        onOpenChange={setInlineImagePickerOpen}
-        onPick={(file, alt) => {
-          const imageBlock: ArticleBlock = {
-            type: 'image',
-            file,
-            alt,
+        onOpenChange={(open) => {
+          setInlineImagePickerOpen(open)
+
+          if (!open) {
+            setPendingImageInsert(null)
           }
-
-          setBody((current) => {
-            const next = [...current]
-            const index = inlineImageInsertIndex ?? current.length
-            next.splice(index, 0, imageBlock)
-            return next
-          })
-
+        }}
+        onPick={(file, alt) => {
+          pendingImageInsert?.(file, alt)
+          setPendingImageInsert(null)
           setInlineImagePickerOpen(false)
         }}
       />
@@ -1067,17 +820,21 @@ const PICKER_ACCEPTED_TYPES = [
   'image/webp',
   'image/gif',
 ]
+
 const PICKER_MAX_MB = 5
 
 function readImageDimensions(url: string) {
   return new Promise<{ width: number; height: number }>((resolve) => {
     const img = new Image()
+
     img.onload = () =>
       resolve({ width: img.naturalWidth, height: img.naturalHeight })
+
     img.onerror = () => resolve({ width: 0, height: 0 })
     img.src = url
   })
 }
+
 function MediaPicker({
   open,
   onOpenChange,
@@ -1126,7 +883,10 @@ function MediaPicker({
       )
     } finally {
       setUploading(false)
-      if (inputRef.current) inputRef.current.value = ''
+
+      if (inputRef.current) {
+        inputRef.current.value = ''
+      }
     }
   }
 
@@ -1197,7 +957,6 @@ function MediaPicker({
   )
 }
 
-
 function Field({
   label,
   htmlFor,
@@ -1219,7 +978,9 @@ function Field({
         </Label>
         {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
       </div>
+
       {children}
+
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   )
@@ -1248,6 +1009,7 @@ function Toggle({
           </span>
         )}
       </Label>
+
       <Switch id={id} checked={checked} onCheckedChange={onChange} />
     </div>
   )
@@ -1267,28 +1029,5 @@ function SidePanel({
       </h2>
       {children}
     </section>
-  )
-}
-
-function ToolbarButton({
-  label,
-  onClick,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      {children}
-    </Button>
   )
 }

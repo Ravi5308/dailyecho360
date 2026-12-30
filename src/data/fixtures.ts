@@ -18,6 +18,7 @@ export type Author = {
 }
 
 export type ArticleBlock =
+  | { type: 'rich'; html: string }
   | { type: 'p'; text: string }
   | { type: 'h2'; text: string }
   | { type: 'quote'; text: string; cite?: string }
