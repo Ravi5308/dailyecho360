@@ -335,10 +335,18 @@ export function ArticleRichTextEditor({
     content: initialContent,
     editorProps: {
       attributes: {
-        class:
-          'min-h-[400px] w-full px-4 py-3 text-base leading-7 outline-none focus:outline-none',
+        class: [
+          'min-h-[400px] w-full px-4 py-3 text-base leading-7',
+          'outline-none focus:outline-none',
+          '[&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-8',
+          '[&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-8',
+          '[&_li]:my-1',
+          '[&_blockquote]:my-5 [&_blockquote]:border-l-4',
+          '[&_blockquote]:border-slate-400 [&_blockquote]:pl-4',
+          '[&_blockquote]:italic [&_blockquote]:text-slate-600',
+        ].join(' '),
       },
-    },
+    },  
     onUpdate: ({ editor }) => {
       onChange(htmlToBlocks(editor))
     },
