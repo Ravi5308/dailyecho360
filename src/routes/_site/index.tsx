@@ -27,8 +27,8 @@ export const Route = createFileRoute('/_site/')({
 
     const apiUrl =
       typeof window === 'undefined'
-        ? `${baseUrl.replace(/\/+$/, '')}/public-articles.php`
-        : `${baseUrl}/api/public-articles.php`
+        ? `${baseUrl.replace(/\/+$/, '')}/api/public-articles.php`
+        : `${baseUrl.replace(/\/+$/, '')}/api/public-articles.php`
 
     const response = await fetch(apiUrl, {
       cache: 'no-store',
