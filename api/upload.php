@@ -46,8 +46,35 @@ if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
     jsonResponse(['success' => false, 'message' => 'Unable to create image folder'], 500);
 }
 
-$filename = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
+$originalName = pathinfo($file['name'], PATHINFO_FILENAME);
+
+// Make the filename URL-friendly and safe
+$baseName = preg_replace(
+    '/[^a-zA-Z0-9_-]+/',
+    '-',
+    $originalName
+);
+
+$baseName = trim($baseName, '-_');
+
+if ($baseName === '') {
+    $baseName = 'article-image';
+}
+
+// Use the verified extension based on MIME type
+$extension = $allowed[$mime];
+
+$filename = $baseName . '.' . $extension;
 $destination = $uploadDir . '/' . $filename;
+
+// Avoid overwriting existing images
+$counter = 1;
+
+while (file_exists($destination)) {
+    $filename = $baseName . '-' . $counter . '.' . $extension;
+    $destination = $uploadDir . '/' . $filename;
+    $counter++;
+}
 
 if (!move_uploaded_file($file['tmp_name'], $destination)) {
     jsonResponse(['success' => false, 'message' => 'Unable to save image'], 500);
